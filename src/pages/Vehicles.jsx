@@ -213,7 +213,7 @@ export default function Vehicles() {
       return
     }
     if (bookingStep === 4) {
-      const message = !String(age).trim() ? 'Please enter your age.' : !/^\d{1,3}$/.test(String(age).trim()) || Number(age) < 1 || Number(age) > 120 ? 'Please enter a valid age.' : ''
+      const message = !String(age).trim() ? 'Please enter your age.' : !/^\d{1,3}$/.test(String(age).trim()) || Number(age) > 120 ? 'Please enter a valid age.' : Number(age) < 25 ? 'You must be at least 25 years old to rent a vehicle.' : ''
       setAgeError(message)
       if (message) return
     }
@@ -595,6 +595,7 @@ export default function Vehicles() {
                           inputMode="numeric"
                           maxLength={3}
                           value={age}
+                          min={25}
                           onChange={(e) => { setAge(e.target.value.replace(/\D/g, '')); setAgeError('') }}
                           aria-invalid={Boolean(ageError)}
                           className="px-3 py-2.5"
