@@ -62,6 +62,7 @@ export default function Vehicles() {
   const [range, setRange] = useState({ from: '', to: '', car: '' }) // dates and preferred car searched on the availability calendar
   const [booking, setBooking] = useState(null) // vehicle being booked
   const [bookingStep, setBookingStep] = useState(1)
+  const lastStepChange = useRef(0) // when the booking moved to the next step
   const [age, setAge] = useState(profile?.age ? String(profile.age) : '')
   const [otherDestination, setOtherDestination] = useState(false)
   const [form, setForm] = useState({ start_date: '', end_date: '', pickup_time: '', return_time: '', pickup_location: '', destination_from: '', destination_to: '', notes: '', service_type: 'self_drive' })
@@ -234,11 +235,14 @@ export default function Vehicles() {
       }
     }
     setError('')
+    lastStepChange.current = Date.now()
     setBookingStep((step) => Math.min(5, step + 1))
   }
 
   async function submitBooking(e) {
     e.preventDefault()
+    // A double-click on "Next: review" lands on "Send" in the same spot. Ignore a click this soon after a step change.
+    if (Date.now() - lastStepChange.current < 800) return
     setError('')
     const days = estimateDays()
     if (days <= 0) return setError('End date must be after the start date.')
