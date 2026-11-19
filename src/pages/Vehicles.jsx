@@ -220,7 +220,7 @@ export default function Vehicles() {
     if (bookingStep === 4 && verification.status !== 'verified') {
       if (!validIdNumber(requirements.id_type, requirements.id_number)
         || !validIdNumber(requirements.second_id_type, requirements.second_id_number)) {
-        setError('Enter a valid passport number (9 letters or digits) or PhilSys number (12 digits).')
+        setError('Check each ID number. It must match its ID type (see the hint under each field).')
         return
       }
       const missingIdDetails = !requirements.id_type || !requirements.id_number || !requirements.second_id_type || !requirements.second_id_number || !requirements.address.trim()
