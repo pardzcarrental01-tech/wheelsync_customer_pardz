@@ -62,7 +62,6 @@ export default function Vehicles() {
   const [range, setRange] = useState({ from: '', to: '', car: '' }) // dates and preferred car searched on the availability calendar
   const [booking, setBooking] = useState(null) // vehicle being booked
   const [bookingStep, setBookingStep] = useState(1)
-  const lastStepChange = useRef(0) // when the booking moved to the next step
   const [age, setAge] = useState(profile?.age ? String(profile.age) : '')
   const [otherDestination, setOtherDestination] = useState(false)
   const [form, setForm] = useState({ start_date: '', end_date: '', pickup_time: '', return_time: '', pickup_location: '', destination_from: '', destination_to: '', notes: '', service_type: 'self_drive' })
@@ -156,10 +155,11 @@ export default function Vehicles() {
     return days >= 0 ? days + 1 : 0
   }
 
-  function overlapsExistingBooking(startDate, endDate, pickupTime) {
+  function overlapsExistingBooking(startDate, endDate, pickupTime, returnTime) {
     if (!booking || !startDate || !endDate || !pickupTime) return false
     const requestedStart = dateTimeKey(startDate, pickupTime)
-    const requestedEnd = dateTimeKey(nextDateKey(endDate))
+    // The car is only held until the chosen return time, so the rest of the return day stays open to others.
+    const requestedEnd = returnTime ? dateTimeKey(endDate, returnTime) : dateTimeKey(nextDateKey(endDate))
     return blockedDates.some((reservation) => reservation.vehicle_id === booking.id
       && intervalsOverlap(requestedStart, requestedEnd, reservation.start_at.slice(0, 16), reservation.end_at.slice(0, 16)))
   }
@@ -204,7 +204,7 @@ export default function Vehicles() {
         return
       }
     }
-    if (bookingStep === 2 && overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)) {
+    if (bookingStep === 2 && overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)) {
       setError('The vehicle is not available at that pickup time. Choose a time after the previous rental has been completed, cleaned, and verified.')
       return
     }
@@ -235,18 +235,17 @@ export default function Vehicles() {
       }
     }
     setError('')
-    lastStepChange.current = Date.now()
     setBookingStep((step) => Math.min(5, step + 1))
   }
 
   async function submitBooking(e) {
-    e.preventDefault()
-    // A double-click on "Next: review" lands on "Send" in the same spot. Ignore a click this soon after a step change.
-    if (Date.now() - lastStepChange.current < 800) return
+    e?.preventDefault()
+    // The request is only sent from the review step, by an explicit click on the Send button.
+    if (bookingStep !== 5 || busy) return
     setError('')
     const days = estimateDays()
     if (days <= 0) return setError('End date must be after the start date.')
-    if (overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)) {
+    if (overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)) {
       return setError('The vehicle is not available at that pickup time. Choose a time after the previous rental has been completed, cleaned, and verified.')
     }
 
@@ -471,7 +470,7 @@ export default function Vehicles() {
 
             {/* Pressing Enter in a field must not send the booking. Only the Send button (or Enter on it) submits. */}
             <form
-              onSubmit={submitBooking}
+              onSubmit={(event) => event.preventDefault()}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && event.target.type !== 'submit' && event.target.tagName !== 'TEXTAREA') {
                   event.preventDefault()
@@ -660,8 +659,8 @@ export default function Vehicles() {
                   ? <button type="button" onClick={() => setBooking(null)} className="btn-ghost flex-1 py-2.5">Cancel</button>
                   : <button type="button" onClick={() => { setError(''); setBookingStep(bookingStep - 1) }} className="btn-ghost flex-1 py-2.5">Back</button>}
                 {bookingStep < 5
-                  ? <button type="button" onClick={nextStep} disabled={bookingStep === 1 && overlapsExistingBooking(form.start_date, form.end_date)} className="btn-primary flex-[2] py-2.5">{BOOKING_STEPS[bookingStep - 1].next}</button>
-                  : <button type="submit" disabled={busy || overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)} className="btn-primary flex-[2] py-2.5">{busy ? 'Sending…' : 'Send booking request'}</button>}
+                  ? <button key="next-step" type="button" onClick={nextStep} className="btn-primary flex-[2] py-2.5">{BOOKING_STEPS[bookingStep - 1].next}</button>
+                  : <button key="send-request" type="button" onClick={submitBooking} disabled={busy || overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)} className="btn-primary flex-[2] py-2.5">{busy ? 'Sending…' : 'Send booking request'}</button>}
               </div>
             </form>
           </div>
