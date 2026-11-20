@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { blocksWholeDay } from '../lib/availability'
+import { occupiesDay } from '../lib/availability'
 
 // Quick availability search for customers. Pick a From / To range (date boxes or two clicks on the calendar);
 // the page then shows only the cars free for every day of it (and of the preferred model, if chosen).
@@ -24,7 +24,7 @@ export function isFreeBetween(vehicle, blockedDates, from, to) {
   const last = new Date(`${end}T00:00:00`)
   while (day <= last) {
     const key = iso(day)
-    if (blockedDates.some((range) => range.vehicle_id === vehicle.id && blocksWholeDay(range, key))) return false
+    if (blockedDates.some((range) => range.vehicle_id === vehicle.id && occupiesDay(range, key))) return false
     day.setDate(day.getDate() + 1)
   }
   return true
@@ -112,7 +112,7 @@ export default function AvailabilityCalendar({ vehicles, blockedDates, signedIn,
                 .filter((time) => time !== '00:00')
                 .sort()[0]
               const releaseLabel = releaseTime
-                ? new Date(`2000-01-01T${releaseTime}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+                ? new Date(`2000-01-01T${releaseTime}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
                 : ''
               const color = COLORS[pool.length && free === 0 ? 'booked' : 'free']
               const picked = inRange(key)
