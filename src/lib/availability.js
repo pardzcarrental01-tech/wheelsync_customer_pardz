@@ -13,6 +13,13 @@ export function blocksWholeDay(range, date) {
     && range.end_at.slice(0, 16) >= dateTimeKey(nextDateKey(date))
 }
 
+export function overlapsDay(range, date) {
+  // Blocked while the rental still runs into the next day (not yet cleaned and released).
+  // Once released, the range ends on the day itself, so the day is open from the release time.
+  return range.start_at.slice(0, 16) < dateTimeKey(nextDateKey(date))
+    && range.end_at.slice(0, 16) >= dateTimeKey(nextDateKey(date))
+}
+
 export function intervalsOverlap(firstStart, firstEnd, secondStart, secondEnd) {
   return firstStart < secondEnd && secondStart < firstEnd
 }
