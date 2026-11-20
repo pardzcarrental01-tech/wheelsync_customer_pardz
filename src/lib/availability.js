@@ -8,9 +8,10 @@ export function dateTimeKey(date, time = '00:00') {
   return `${date}T${time.slice(0, 5)}`
 }
 
-export function blocksWholeDay(range, date) {
-  return range.start_at.slice(0, 16) <= dateTimeKey(date)
-    && range.end_at.slice(0, 16) >= dateTimeKey(nextDateKey(date))
+// True when any part of the day is taken by the booking, so the date cannot be chosen.
+export function occupiesDay(range, date) {
+  return range.start_at.slice(0, 16) < dateTimeKey(nextDateKey(date))
+    && range.end_at.slice(0, 16) > dateTimeKey(date)
 }
 
 export function overlapsDay(range, date) {
