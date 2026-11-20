@@ -74,10 +74,10 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
                 background: value === toDateKey(date) ? 'var(--gradient-primary)' : 'var(--bg-surface-2)',
                 color: value === toDateKey(date) ? 'white' : 'var(--text-primary)',
               }}
-              title={isPast(date) ? 'Past date' : isBlocked(date) ? 'Reserved for this vehicle all day' : availableAfter(date) ? `Available after ${new Date(`2000-01-01T${availableAfter(date)}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : isReserved(date) ? 'Part of this day is reserved; pickup time is checked next' : 'Available date'}
+              title={isPast(date) ? 'Past date' : isBlocked(date) ? 'Reserved for this vehicle all day' : availableAfter(date) ? '1 car free on this date' : 'Available'}
             >
               {date.getDate()}
-              {availableAfter(date) && <span className="block text-[9px] leading-3" style={{ color: value === toDateKey(date) ? 'white' : 'var(--success)' }}>after {new Date(`2000-01-01T${availableAfter(date)}`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</span>}
+              {availableAfter(date) && <span className="block text-[9px] leading-3" style={{ color: value === toDateKey(date) ? 'white' : 'var(--success)' }}>1 free</span>}
             </button>
           ) : <span key={`empty-${index}`} />)}
         </div>
