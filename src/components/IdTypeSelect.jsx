@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { ID_TYPES } from '../lib/identifiers'
 
 // ID type dropdown shared by the booking requirements step and Settings.
 // "Others (please specify)" shows a text box; what the customer types is saved as the ID type.
-export const ID_TYPES = ["Driver's License", 'Passport', 'National ID']
+export { ID_TYPES }
 const OTHERS = '__others__'
 
 export default function IdTypeSelect({ label, value, onChange, className = '' }) {
