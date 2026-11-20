@@ -4,6 +4,7 @@ import { subscribe } from '../lib/realtime'
 import Layout from '../components/Layout'
 import { OTHER_DESTINATION, useDestinations } from '../lib/destinations'
 import Badge from '../components/Badge'
+import { time12 } from '../lib/time'
 
 export default function MyBookings() {
   const destinations = useDestinations()
@@ -100,7 +101,7 @@ export default function MyBookings() {
               <div>
                 <p className="font-medium">{b.vehicles?.make} {b.vehicles?.model}</p>
                 {(b.destination_from || b.destination_to) && <p className="text-sm mt-0.5 font-medium">{b.destination_from ? `${b.destination_from} → ${b.destination_to}` : b.destination_to}</p>}
-                <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.start_date} {b.pickup_time?.slice(0, 5) || ''} → {b.end_date} {b.return_time?.slice(0, 5) || ''}{b.pickup_location ? ` · Pickup: ${b.pickup_location}` : ''}</p>
+                <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>{b.start_date} {time12(b.pickup_time)} → {b.end_date} {time12(b.return_time)}{b.pickup_location ? ` · Pickup: ${b.pickup_location}` : ''}</p>
                 {b.rejection_reason && <p className="mt-2 text-sm" style={{ color: 'var(--danger)' }}>Admin note: {b.rejection_reason}</p>}
               </div>
               <div className="flex flex-col items-end gap-3">
