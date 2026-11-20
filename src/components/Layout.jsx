@@ -73,7 +73,7 @@ export default function Layout({ children, bare = false }) {
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden lg:block text-right leading-tight">
             <p className="text-sm font-semibold">{now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{now.toLocaleTimeString()}</p>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{now.toLocaleTimeString('en-US', { hour12: true })}</p>
           </div>
           <button onClick={() => window.location.reload()} className="btn-ghost p-2" aria-label="Refresh page" title="Refresh page"><RefreshCw size={16} /></button>
           {profile && <NavLink
