@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { blocksWholeDay, dateTimeKey, intervalsOverlap, nextDateKey } from '../lib/availability'
+import { blocksWholeDay } from '../lib/availability'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -32,26 +32,6 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
     return toDateKey(date) < (minDate || todayKey)
   }
 
-  function isReserved(date) {
-    const key = toDateKey(date)
-    return blockedRanges.some((range) => intervalsOverlap(
-      dateTimeKey(key),
-      dateTimeKey(nextDateKey(key)),
-      range.start_at.slice(0, 16),
-      range.end_at.slice(0, 16),
-    ))
-  }
-
-  function availableAfter(date) {
-    const key = toDateKey(date)
-    const releases = blockedRanges
-      .filter((range) => range.end_at.slice(0, 10) === key)
-      .map((range) => range.end_at.slice(11, 16))
-      .filter((time) => time !== '00:00')
-      .sort()
-    return releases[0] || ''
-  }
-
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm">{label}</span>
@@ -74,10 +54,9 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
                 background: value === toDateKey(date) ? 'var(--gradient-primary)' : 'var(--bg-surface-2)',
                 color: value === toDateKey(date) ? 'white' : 'var(--text-primary)',
               }}
-              title={isPast(date) ? 'Past date' : isBlocked(date) ? 'Reserved for this vehicle all day' : availableAfter(date) ? '1 car free on this date' : 'Available'}
+              title={isPast(date) ? 'Past date' : isBlocked(date) ? 'Reserved for this vehicle' : 'Available'}
             >
               {date.getDate()}
-              {availableAfter(date) && <span className="block text-[9px] leading-3" style={{ color: value === toDateKey(date) ? 'white' : 'var(--success)' }}>1 free</span>}
             </button>
           ) : <span key={`empty-${index}`} />)}
         </div>
