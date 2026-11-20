@@ -122,7 +122,7 @@ export default function AvailabilityCalendar({ vehicles, blockedDates, signedIn,
                   type="button"
                   disabled={past}
                   onClick={() => pickDay(key)}
-                  title={past ? 'Past date' : `${free} of ${pool.length} ${car || 'cars'} with time available${releaseLabel ? ` after ${releaseLabel}` : ''}`}
+                  title={past ? 'Past date' : `${free} of ${pool.length} ${car || 'cars'} available`}
                   className="flex aspect-square max-h-14 w-full flex-col items-center justify-center rounded-full text-xs sm:text-sm disabled:cursor-not-allowed"
                   style={{
                     border: `2px solid ${past ? 'var(--border-soft)' : color.border}`,
@@ -133,7 +133,7 @@ export default function AvailabilityCalendar({ vehicles, blockedDates, signedIn,
                   }}
                 >
                   {day.getDate()}
-                  {!past && <span className="text-[9px] leading-3 font-normal opacity-80">{releaseLabel ? `${releaseLabel}+` : `${free} free`}</span>}
+                  {!past && <span className="text-[9px] leading-3 font-normal opacity-80">{`${free} free`}</span>}
                 </button>
               )
             })}
