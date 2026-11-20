@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { blocksWholeDay } from '../lib/availability'
+import { occupiesDay } from '../lib/availability'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -25,7 +25,7 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
 
   function isBlocked(date) {
     const key = toDateKey(date)
-    return key < (minDate || todayKey) || blockedRanges.some((range) => blocksWholeDay(range, key))
+    return key < (minDate || todayKey) || blockedRanges.some((range) => occupiesDay(range, key))
   }
 
   function isPast(date) {
