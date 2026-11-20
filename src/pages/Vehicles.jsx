@@ -12,8 +12,9 @@ import FieldGroup from '../components/FieldGroup'
 import IdTypeSelect from '../components/IdTypeSelect'
 import IdNumberInput from '../components/IdNumberInput'
 import { validIdNumber } from '../lib/identifiers'
-import { blocksWholeDay, dateTimeKey, intervalsOverlap, nextDateKey } from '../lib/availability'
+import { occupiesDay, dateTimeKey, intervalsOverlap, nextDateKey } from '../lib/availability'
 import { OTHER_DESTINATION, useDestinations } from '../lib/destinations'
+import { time12 } from '../lib/time'
 
 // The five booking steps: progress label, heading, one-line help, and the main button's text.
 const BOOKING_STEPS = [
@@ -42,6 +43,20 @@ function FormLine({ label, children, wide = false }) {
 function boldCompany(text) {
   if (!text) return text
   return text.split(/(PARDZ CAR RENTAL)/g).map((part, i) => (part === 'PARDZ CAR RENTAL' ? <b key={i}>{part}</b> : part))
+}
+
+function nowKey() {
+  const now = new Date()
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}
+
+// The pickup time the wheel starts on: the first moment the car can be picked up. Today that is the next 5-minute mark
+// (a car is only offered once it is cleaned and released, so "now" is when it is available); other days start at 9:00 AM.
+function defaultPickupTime(startDate) {
+  if (startDate !== todayKey()) return '09:00'
+  const now = new Date()
+  const total = Math.min(23 * 60 + 55, now.getHours() * 60 + (Math.floor(now.getMinutes() / 5) + 1) * 5)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
 function todayKey() {
@@ -104,9 +119,18 @@ export default function Vehicles() {
     }
   }
 
+  // Only the cars and booked dates, refreshed every couple of seconds (also while the booking form is open).
+  async function refreshAvailability() {
+    try {
+      const [vehicleList, reservations] = await Promise.all([api.get('/vehicles'), api.get('/vehicles/unavailable-dates')])
+      setVehicles(vehicleList)
+      setBlockedDates(reservations)
+    } catch { /* keep the last known dates */ }
+  }
+
   useEffect(() => {
     load()
-    if (profile) return subscribe('bookings', load)
+    if (profile) return subscribe('bookings', refreshAvailability, { live: true })
   }, [profile?.id])
 
   useEffect(() => {
@@ -155,18 +179,17 @@ export default function Vehicles() {
     return days >= 0 ? days + 1 : 0
   }
 
-  function overlapsExistingBooking(startDate, endDate, pickupTime, returnTime) {
+  function overlapsExistingBooking(startDate, endDate, pickupTime) {
     if (!booking || !startDate || !endDate || !pickupTime) return false
     const requestedStart = dateTimeKey(startDate, pickupTime)
-    // The car is only held until the chosen return time, so the rest of the return day stays open to others.
-    const requestedEnd = returnTime ? dateTimeKey(endDate, returnTime) : dateTimeKey(nextDateKey(endDate))
+    const requestedEnd = dateTimeKey(nextDateKey(endDate))
     return blockedDates.some((reservation) => reservation.vehicle_id === booking.id
       && intervalsOverlap(requestedStart, requestedEnd, reservation.start_at.slice(0, 16), reservation.end_at.slice(0, 16)))
   }
 
   function dateIsBlocked(date) {
     if (!booking || !date) return false
-    return blockedDates.some((reservation) => reservation.vehicle_id === booking.id && blocksWholeDay(reservation, date))
+    return blockedDates.some((reservation) => reservation.vehicle_id === booking.id && occupiesDay(reservation, date))
   }
 
   function changeDate(field, value) {
@@ -204,7 +227,7 @@ export default function Vehicles() {
         return
       }
     }
-    if (bookingStep === 2 && overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)) {
+    if (bookingStep === 2 && overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)) {
       setError('The vehicle is not available at that pickup time. Choose a time after the previous rental has been completed, cleaned, and verified.')
       return
     }
@@ -235,6 +258,13 @@ export default function Vehicles() {
       }
     }
     setError('')
+    if (bookingStep === 1) {
+      // Start the pickup wheel on the time the car is available, unless a valid time was already chosen.
+      setForm((current) => {
+        const stale = current.start_date === todayKey() && current.pickup_time && current.pickup_time <= nowKey()
+        return { ...current, pickup_time: current.pickup_time && !stale ? current.pickup_time : defaultPickupTime(current.start_date) }
+      })
+    }
     setBookingStep((step) => Math.min(5, step + 1))
   }
 
@@ -245,7 +275,7 @@ export default function Vehicles() {
     setError('')
     const days = estimateDays()
     if (days <= 0) return setError('End date must be after the start date.')
-    if (overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)) {
+    if (overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)) {
       return setError('The vehicle is not available at that pickup time. Choose a time after the previous rental has been completed, cleaned, and verified.')
     }
 
@@ -551,8 +581,8 @@ export default function Vehicles() {
                         <FormLine label="Vehicle">{booking.make} {booking.model}</FormLine>
                         <FormLine label="Service"><span className="capitalize">{form.service_type.replaceAll('_', ' ')}</span></FormLine>
                         <FormLine label="Period" wide>{form.start_date} to {form.end_date} · {estimateDays()} day(s)</FormLine>
-                        <FormLine label="Release">{form.start_date} {form.pickup_time}</FormLine>
-                        <FormLine label="Return">{form.end_date} {form.return_time}</FormLine>
+                        <FormLine label="Release">{form.start_date} {time12(form.pickup_time)}</FormLine>
+                        <FormLine label="Return">{form.end_date} {time12(form.return_time)}</FormLine>
                         <FormLine label="Destination">{form.destination_to}</FormLine>
                         {form.pickup_location && <FormLine label="Pickup / drop-off">{form.pickup_location}</FormLine>}
                       </div>
@@ -641,8 +671,8 @@ export default function Vehicles() {
                     <dl className="grid gap-x-6 gap-y-3 rounded-xl p-5 text-sm sm:grid-cols-2" style={{ background: 'var(--bg-surface-2)' }}>
                       <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Vehicle</dt><dd className="font-medium">{booking.make} {booking.model}</dd></div>
                       <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Rental days</dt><dd className="font-medium">{estimateDays()} day(s)</dd></div>
-                      <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Release</dt><dd className="font-medium">{form.start_date} {form.pickup_time}</dd></div>
-                      <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Return</dt><dd className="font-medium">{form.end_date} {form.return_time}</dd></div>
+                      <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Release</dt><dd className="font-medium">{form.start_date} {time12(form.pickup_time)}</dd></div>
+                      <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Return</dt><dd className="font-medium">{form.end_date} {time12(form.return_time)}</dd></div>
                       <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Service</dt><dd className="font-medium capitalize">{form.service_type.replaceAll('_', ' ')}</dd></div>
                       <div><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Destination</dt><dd className="font-medium">{form.destination_to}</dd></div>
                       {form.service_type === 'pickup_dropoff' && <div className="sm:col-span-2"><dt className="text-xs" style={{ color: 'var(--text-muted)' }}>Pickup / drop-off</dt><dd className="font-medium">{form.pickup_location}</dd></div>}
@@ -660,7 +690,7 @@ export default function Vehicles() {
                   : <button type="button" onClick={() => { setError(''); setBookingStep(bookingStep - 1) }} className="btn-ghost flex-1 py-2.5">Back</button>}
                 {bookingStep < 5
                   ? <button key="next-step" type="button" onClick={nextStep} className="btn-primary flex-[2] py-2.5">{BOOKING_STEPS[bookingStep - 1].next}</button>
-                  : <button key="send-request" type="button" onClick={submitBooking} disabled={busy || overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time, form.return_time)} className="btn-primary flex-[2] py-2.5">{busy ? 'Sending…' : 'Send booking request'}</button>}
+                  : <button key="send-request" type="button" onClick={submitBooking} disabled={busy || overlapsExistingBooking(form.start_date, form.end_date, form.pickup_time)} className="btn-primary flex-[2] py-2.5">{busy ? 'Sending…' : 'Send booking request'}</button>}
               </div>
             </form>
           </div>
