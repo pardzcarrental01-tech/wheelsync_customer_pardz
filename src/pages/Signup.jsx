@@ -5,6 +5,7 @@ import ThemeToggle from '../components/ThemeToggle'
 import PasswordInput from '../components/PasswordInput'
 import PhoneInput from '../components/PhoneInput'
 import { internationalPhone } from '../lib/phone'
+import { setPendingActivation } from '../lib/pendingActivation'
 
 export default function Signup() {
   const { signUpCustomer } = useAuth()
@@ -23,6 +24,7 @@ export default function Signup() {
     const { error } = await signUpCustomer(fullName, email, internationalPhone(phone), password)
     setBusy(false)
     if (error) return setError(error.message)
+    setPendingActivation(email) // the sign-in page now offers "Resend activation email" for this account
     setDone(true)
   }
 
@@ -40,7 +42,7 @@ export default function Signup() {
           <div className="card p-6 text-center">
             <p style={{ color: 'var(--success)' }} className="font-medium">Check your email to activate your account.</p>
             <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Open the email and click Activate my account. If you don't see it, check your Spam folder.</p>
-            <Link to="/login" className="btn-primary mt-4 inline-block px-5 py-2.5 text-sm">Go to sign in</Link>
+            <Link to="/login" state={{ email: email.trim().toLowerCase() }} className="btn-primary mt-4 inline-block px-5 py-2.5 text-sm">Go to sign in</Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="card p-6 flex flex-col gap-4">
