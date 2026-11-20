@@ -5,24 +5,45 @@ import { useAuth } from '../context/AuthContext'
 import ThemeToggle from '../components/ThemeToggle'
 import heroImage from '../assets/hero.png'
 import PasswordInput from '../components/PasswordInput'
+import {
+  clearPendingActivation,
+  getPendingActivation,
+  isNotActivatedError,
+  setPendingActivation,
+} from '../lib/pendingActivation'
 
 export default function Login() {
   const { signInWithPassword, resendVerification } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [email, setEmail] = useState('')
+  // An account created on this browser that is not activated yet (set by the sign-up page).
+  const [pendingEmail, setPendingEmail] = useState(() => location.state?.email || getPendingActivation())
+  const [email, setEmail] = useState(() => location.state?.email || getPendingActivation())
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [resending, setResending] = useState(false)
   const [notice, setNotice] = useState(location.state?.notice || '')
+
+  // "Resend activation email" only appears once an account exists that still needs activation:
+  // right after signing up, or after the server refused a sign-in because the account is not activated.
+  const showResend = Boolean(pendingEmail)
+
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setNotice('')
     setBusy(true)
     const { error } = await signInWithPassword(email, password)
     setBusy(false)
-    if (error) return setError(error.message)
+    if (error) {
+      if (isNotActivatedError(error.message)) {
+        setPendingActivation(email)
+        setPendingEmail(email.trim().toLowerCase())
+      }
+      return setError(error.message)
+    }
+    clearPendingActivation() // signed in, so the account is activated
     navigate('/')
   }
 
@@ -30,7 +51,7 @@ export default function Login() {
     setError('')
     setNotice('')
     setResending(true)
-    const { error } = await resendVerification(email)
+    const { error } = await resendVerification(email || pendingEmail)
     setResending(false)
     if (error) return setError(error.message)
     setNotice('If this account needs activation, a new activation email has been sent. Open it and click Activate my account.')
@@ -58,11 +79,13 @@ export default function Login() {
           </label>
           <button type="submit" disabled={busy} className="pardz-signin btn-primary py-2.5 mt-2">{busy ? 'Signing in…' : 'Sign in'}</button>
           {notice && <p className="text-sm" role="status" style={{ color: 'var(--success)' }}>{notice}</p>}
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className={`flex items-center gap-3 text-sm ${showResend ? 'justify-between' : 'justify-center'}`}>
             <Link to="/forgot-password" style={{ color: 'var(--nebula-3)' }}>Forgot password?</Link>
-            <button type="button" disabled={resending || !email.trim()} onClick={handleResend} style={{ color: 'var(--nebula-3)' }}>
-              {resending ? 'Sending…' : 'Resend activation email'}
-            </button>
+            {showResend && (
+              <button type="button" disabled={resending || !(email.trim() || pendingEmail)} onClick={handleResend} style={{ color: 'var(--nebula-3)' }}>
+                {resending ? 'Sending…' : 'Resend activation email'}
+              </button>
+            )}
           </div>
         </form>
 
