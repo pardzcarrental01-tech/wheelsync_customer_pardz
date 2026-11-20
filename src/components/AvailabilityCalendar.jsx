@@ -4,7 +4,7 @@ import { occupiesDay } from '../lib/availability'
 
 // Quick availability search for customers. Pick a From / To range (date boxes or two clicks on the calendar);
 // the page then shows only the cars free for every day of it (and of the preferred model, if chosen).
-// Day borders: green = cars free that day, red = every car is booked. Only dates are shown, never who booked.
+// Each day is a square with rounded corners. Day borders: green = cars free that day, red = every car is booked. Only dates are shown, never who booked.
 // `blockedDates` = [{ vehicle_id, start_date, end_date }] from the API; the page reloads it live.
 const COLORS = {
   free: { border: 'rgb(34,197,94)', fill: 'rgba(34,197,94,0.12)' },
@@ -123,7 +123,7 @@ export default function AvailabilityCalendar({ vehicles, blockedDates, signedIn,
                   disabled={past}
                   onClick={() => pickDay(key)}
                   title={past ? 'Past date' : `${free} of ${pool.length} ${car || 'cars'} available`}
-                  className="flex aspect-square max-h-14 w-full flex-col items-center justify-center rounded-full text-xs sm:text-sm disabled:cursor-not-allowed"
+                  className="mx-auto flex aspect-square w-full max-w-14 flex-col items-center justify-center rounded-xl text-xs sm:text-sm disabled:cursor-not-allowed"
                   style={{
                     border: `2px solid ${past ? 'var(--border-soft)' : color.border}`,
                     background: picked ? color.border : past ? 'transparent' : color.fill,
