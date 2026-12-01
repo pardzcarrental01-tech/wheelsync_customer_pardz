@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { occupiesDay } from '../lib/availability'
+import { isFullyTaken } from '../lib/availability'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -23,9 +23,10 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
     return new Date(month.getFullYear(), month.getMonth(), index - firstDay + 1)
   }), [firstDay, daysInMonth, month])
 
+  // Same rule as the availability calendar: a day is blocked only when rentals cover the whole day.
   function isBlocked(date) {
     const key = toDateKey(date)
-    return key < (minDate || todayKey) || blockedRanges.some((range) => occupiesDay(range, key))
+    return key < (minDate || todayKey) || isFullyTaken(blockedRanges, key)
   }
 
   function isPast(date) {
