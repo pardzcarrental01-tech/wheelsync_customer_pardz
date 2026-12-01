@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { isFullyTaken } from '../lib/availability'
+import { occupiesDay } from '../lib/availability'
 
 // Quick availability search for customers. Pick a From / To range (date boxes or two clicks on the calendar);
 // the page then shows only the cars free for every day of it (and of the preferred model, if chosen).
 // Each day is a square with rounded corners. Day borders: green = cars free that day, red = every car is booked. Only dates are shown, never who booked.
-// `blockedDates` = [{ vehicle_id, start_at, end_at }] from the API; the page reloads it live.
-// Counts follow the admin fleet calendar: a car is taken on a day only when rentals cover that whole day.
+// `blockedDates` = [{ vehicle_id, start_date, end_date }] from the API; the page reloads it live.
 const COLORS = {
   free: { border: 'rgb(34,197,94)', fill: 'rgba(34,197,94,0.12)' },
   booked: { border: 'rgb(239,68,68)', fill: 'rgba(239,68,68,0.18)' },
@@ -18,14 +17,14 @@ const monthOf = (key) => { const d = new Date(`${key}T00:00`); return new Date(d
 
 export const carName = (v) => `${v.make} ${v.model}`.trim()
 
-// True when each selected day has some time the car is free; exact pickup times are checked in the booking form.
+// True when each selected day has some available time; pickup times are checked in the booking form.
 export function isFreeBetween(vehicle, blockedDates, from, to) {
   const end = to || from
   const day = new Date(`${from}T00:00:00`)
   const last = new Date(`${end}T00:00:00`)
-  const ranges = blockedDates.filter((range) => range.vehicle_id === vehicle.id)
   while (day <= last) {
-    if (isFullyTaken(ranges, iso(day))) return false
+    const key = iso(day)
+    if (blockedDates.some((range) => range.vehicle_id === vehicle.id && occupiesDay(range, key))) return false
     day.setDate(day.getDate() + 1)
   }
   return true
@@ -107,6 +106,14 @@ export default function AvailabilityCalendar({ vehicles, blockedDates, signedIn,
               const key = iso(day)
               const past = key < today
               const free = freeOn(key)
+              const releaseTime = blockedDates
+                .filter((range) => pool.some((vehicle) => vehicle.id === range.vehicle_id) && range.end_at.slice(0, 10) === key)
+                .map((range) => range.end_at.slice(11, 16))
+                .filter((time) => time !== '00:00')
+                .sort()[0]
+              const releaseLabel = releaseTime
+                ? new Date(`2000-01-01T${releaseTime}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+                : ''
               const color = COLORS[pool.length && free === 0 ? 'booked' : 'free']
               const picked = inRange(key)
               return (
