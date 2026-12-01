@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { occupiesDay } from '../lib/availability'
+import { blocksWholeDay } from '../lib/availability'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -23,9 +23,10 @@ export default function DatePicker({ label, value, minDate, blockedRanges, onCha
     return new Date(month.getFullYear(), month.getMonth(), index - firstDay + 1)
   }), [firstDay, daysInMonth, month])
 
+  // Only a day the rental covers completely is blocked; partly free days stay selectable and the booking form checks the times.
   function isBlocked(date) {
     const key = toDateKey(date)
-    return key < (minDate || todayKey) || blockedRanges.some((range) => occupiesDay(range, key))
+    return key < (minDate || todayKey) || blockedRanges.some((range) => blocksWholeDay(range, key))
   }
 
   function isPast(date) {
