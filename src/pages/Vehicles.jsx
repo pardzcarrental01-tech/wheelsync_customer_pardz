@@ -12,7 +12,7 @@ import FieldGroup from '../components/FieldGroup'
 import IdTypeSelect from '../components/IdTypeSelect'
 import IdNumberInput from '../components/IdNumberInput'
 import { validIdNumber } from '../lib/identifiers'
-import { isFullyTaken, dateTimeKey, intervalsOverlap, nextDateKey } from '../lib/availability'
+import { occupiesDay, dateTimeKey, intervalsOverlap, nextDateKey } from '../lib/availability'
 import { OTHER_DESTINATION, useDestinations } from '../lib/destinations'
 import { time12 } from '../lib/time'
 
@@ -189,8 +189,7 @@ export default function Vehicles() {
 
   function dateIsBlocked(date) {
     if (!booking || !date) return false
-    const ranges = blockedDates.filter((reservation) => reservation.vehicle_id === booking.id)
-    return isFullyTaken(ranges, date)
+    return blockedDates.some((reservation) => reservation.vehicle_id === booking.id && occupiesDay(reservation, date))
   }
 
   function changeDate(field, value) {
@@ -349,7 +348,6 @@ export default function Vehicles() {
       </aside>
       <section className="min-w-0 flex-1 px-4 pb-4 pt-1 sm:px-6 sm:pb-6 sm:pt-3 lg:pb-0 lg:flex lg:min-h-0 lg:flex-col">
       <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1 lg:pb-6">
-
       <h1 className="font-display text-2xl font-semibold mb-1">Available vehicles</h1>
       <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Pick a ride and send a booking request to Pardz Car Rental.</p>
       <p className="mt-3 mb-6 flex items-start gap-2 rounded-xl px-4 py-3 text-sm font-bold" role="note" style={{ background: 'rgba(56, 189, 248, 0.1)', border: '1px solid rgba(56, 189, 248, 0.3)', color: 'var(--text-primary, inherit)' }}>
