@@ -17,6 +17,8 @@ export default function MyBookings() {
   const [editBusy, setEditBusy] = useState(false)
   const [editNotice, setEditNotice] = useState('')
   const [otherDestination, setOtherDestination] = useState(false)
+  const [cancelBusy, setCancelBusy] = useState('')
+  const [cancelError, setCancelError] = useState('')
 
   async function load() {
     setLoading(true)
@@ -84,11 +86,28 @@ export default function MyBookings() {
     }
   }
 
+  async function cancelBooking(booking) {
+    if (!window.confirm(`Cancel your booking for ${booking.vehicles?.make} ${booking.vehicles?.model} starting ${booking.start_date}? This can't be undone.`)) return
+    setCancelBusy(booking.id)
+    setCancelError('')
+    setEditNotice('')
+    try {
+      await api.post(`/bookings/${booking.id}/cancel`)
+      setEditNotice('Your booking was cancelled.')
+      await load()
+    } catch (error) {
+      setCancelError(error.message)
+    } finally {
+      setCancelBusy('')
+    }
+  }
+
   return (
     <Layout>
       <h1 className="font-display text-2xl font-semibold mb-1">My bookings</h1>
       <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>Live status of every request you've sent.</p>
       {editNotice && <p role="status" className="card mb-4 px-4 py-3 text-sm" style={{ color: 'var(--success)' }}>{editNotice}</p>}
+      {cancelError && <p role="alert" className="card mb-4 px-4 py-3 text-sm" style={{ color: 'var(--danger)' }}>{cancelError}</p>}
 
       {loading ? (
         <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
@@ -109,6 +128,16 @@ export default function MyBookings() {
                 {b.status === 'rejected' && (
                   <button onClick={() => startEditing(b)} className="btn-primary px-3 py-2 text-sm">
                     Edit and resubmit
+                  </button>
+                )}
+                {['pending', 'rejected', 'accepted'].includes(b.status) && (
+                  <button
+                    onClick={() => cancelBooking(b)}
+                    disabled={cancelBusy === b.id}
+                    className="btn-ghost px-3 py-2 text-sm"
+                    style={{ color: 'var(--danger)' }}
+                  >
+                    {cancelBusy === b.id ? 'Cancelling…' : 'Cancel booking'}
                   </button>
                 )}
               </div>
