@@ -137,7 +137,7 @@ export default function MyBookings() {
                     className="btn-ghost px-3 py-2 text-sm"
                     style={{ color: 'var(--danger)' }}
                   >
-                    {cancelBusy === b.id ? 'Cancelling…' : 'Cancel booking'}
+                    {cancelBusy === b.id ? 'Cancelling…' : 'Cancel Booking Request'}
                   </button>
                 )}
               </div>
