@@ -33,6 +33,7 @@ const TABS = [
   ['accepted', 'Accepted and rejected'],
   ['updates', 'Booking updates'],
   ['returns', 'Return reminders'],
+  ['account', 'Requirements and other'],
 ]
 
 const kindOf = (item) => KINDS[item.kind] ?? KINDS.general
