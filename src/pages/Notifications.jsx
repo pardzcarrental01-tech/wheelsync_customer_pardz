@@ -16,21 +16,22 @@ const TONES = {
   muted: { color: 'var(--text-muted)', background: 'var(--bg-surface-2)' },
 }
 
-// Matches Notification.kind from the API.
+// Matches Notification.kind from the API. `group` decides which tab a notification is listed under.
 const KINDS = {
   return_reminder_2h: { label: 'Return in 2 hours', icon: AlarmClock, tone: 'warning', group: 'returns' },
   return_reminder_30m: { label: 'Return in 30 minutes', icon: AlarmClock, tone: 'danger', group: 'returns' },
-  booking_accepted: { label: 'Accepted', icon: CalendarCheck, tone: 'success', group: 'bookings' },
-  booking_rejected: { label: 'Rejected', icon: CalendarX, tone: 'danger', group: 'bookings' },
-  booking_request: { label: 'Request sent', icon: CalendarPlus, tone: 'info', group: 'bookings' },
-  booking_status: { label: 'Booking update', icon: CalendarCheck, tone: 'info', group: 'bookings' },
+  booking_accepted: { label: 'Accepted', icon: CalendarCheck, tone: 'success', group: 'accepted' },
+  booking_rejected: { label: 'Rejected', icon: CalendarX, tone: 'danger', group: 'accepted' },
+  booking_request: { label: 'Request sent', icon: CalendarPlus, tone: 'info', group: 'updates' },
+  booking_status: { label: 'Booking update', icon: CalendarCheck, tone: 'info', group: 'updates' },
   requirements: { label: 'Requirements', icon: FileText, tone: 'warning', group: 'account' },
   general: { label: 'Update', icon: Bell, tone: 'muted', group: 'account' },
 }
 
 const TABS = [
   ['all', 'All'],
-  ['bookings', 'Accepted and rejected'],
+  ['accepted', 'Accepted and rejected'],
+  ['updates', 'Booking updates'],
   ['returns', 'Return reminders'],
   ['account', 'Requirements and other'],
 ]
@@ -110,9 +111,14 @@ export default function Notifications() {
           >
             {sound ? <Volume2 size={15} /> : <VolumeX size={15} />} Sound {sound ? 'on' : 'off'}
           </button>
-          {unreadVisible.length > 0 && (
-            <button onClick={markAllRead} className="btn-ghost flex items-center gap-1.5 px-3 py-2 text-sm"><CheckCheck size={15} /> Mark {unreadVisible.length} as read</button>
-          )}
+          <button
+            onClick={markAllRead}
+            disabled={unreadVisible.length === 0}
+            className="btn-ghost flex items-center gap-1.5 px-3 py-2 text-sm"
+            style={{ opacity: unreadVisible.length === 0 ? 0.5 : 1 }}
+          >
+            <CheckCheck size={15} /> {unreadVisible.length > 0 ? `Mark ${unreadVisible.length} as read` : 'All read'}
+          </button>
         </div>
       </div>
       {error && <p role="alert" className="text-sm px-4 py-3 rounded-xl mb-4" style={{ background: 'rgba(251,113,133,0.12)', color: 'var(--danger)' }}>{error}</p>}
